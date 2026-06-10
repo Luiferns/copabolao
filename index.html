@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bolão Copa 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --azul: #0A1628; --azul-medio: #122040; --verde: #1A3A2A;
+    --ouro: #C9A84C; --ouro-claro: #E8C96A;
+    --texto: #F0F0F0; --texto-muted: #8A9BB0;
+    --card: #152035; --card-hover: #1C2D48; --borda: #1E3050;
+    --vermelho: #E63946; --verde-acerto: #2ECC71;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--azul); color:var(--texto); font-family:'Inter',sans-serif; min-height:100vh; }
+
+  /* LOADING OVERLAY */
+  #loading-overlay {
+    position:fixed; inset:0; background:var(--azul);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    z-index:999; gap:1rem;
+  }
+  .spinner {
+    width:40px; height:40px;
+    border:3px solid var(--borda);
+    border-top-color:var(--ouro);
+    border-radius:50%;
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+
+  /* LOGIN */
+  #tela-login {
+    min-height:100vh; display:none; flex-direction:column;
+    align-items:center; justify-content:center; padding:1.5rem;
+    background:linear-gradient(160deg, var(--verde) 0%, var(--azul) 55%);
+  }
+  .login-trophy { font-size:3.5rem; margin-bottom:.5rem; animation:pulse 3s ease-in-out infinite; }
+  .login-title {
+    font-family:'Bebas Neue',sans-serif; font-size:clamp(2.4rem,8vw,4rem);
+    color:var(--ouro); letter-spacing:.08em; text-shadow:0 0 30px rgba(201,168,76,.4);
+    line-height:1; margin-bottom:.3rem;
+  }
+  .login-sub { color:var(--texto-muted); font-size:.8rem; text-transform:uppercase; letter-spacing:.07em; margin-bottom:2rem; }
+  .login-box {
+    background:var(--card); border:1px solid var(--borda); border-radius:14px;
+    padding:2rem; width:100%; max-width:380px; display:flex; flex-direction:column; gap:1rem;
+  }
+  .login-tabs { display:flex; border-bottom:2px solid var(--borda); margin-bottom:.5rem; }
+  .login-tab {
+    flex:1; text-align:center; padding:.6rem; cursor:pointer;
+    font-size:.85rem; font-weight:600; text-transform:uppercase; letter-spacing:.05em;
+    color:var(--texto-muted); border-bottom:3px solid transparent; margin-bottom:-2px; transition:all .2s;
+  }
+  .login-tab.active { color:var(--ouro); border-bottom-color:var(--ouro); }
+  .login-field { display:flex; flex-direction:column; gap:.4rem; }
+  .login-field label { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; color:var(--texto-muted); }
+  .login-field input {
+    background:var(--azul-medio); border:1px solid var(--borda); color:var(--texto);
+    padding:.6rem .9rem; border-radius:7px; font-family:'Inter',sans-serif; font-size:.95rem; transition:border-color .2s;
+  }
+  .login-field input:focus { outline:none; border-color:var(--ouro); }
+  .login-erro { font-size:.82rem; color:var(--vermelho); min-height:1.1rem; text-align:center; }
+
+  /* BUTTONS */
+  .btn {
+    background:var(--ouro); color:var(--azul); border:none;
+    padding:.55rem 1.2rem; border-radius:7px; font-weight:700; font-size:.88rem;
+    cursor:pointer; transition:background .2s; font-family:'Inter',sans-serif;
+    text-transform:uppercase; letter-spacing:.05em;
+  }
+  .btn:hover { background:var(--ouro-claro); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .btn-full { width:100%; padding:.7rem; font-size:.95rem; }
+  .btn-ghost { background:transparent; color:var(--texto-muted); border:1px solid var(--borda); }
+  .btn-ghost:hover { color:var(--texto); background:var(--card-hover); }
+  .btn-danger { background:transparent; color:var(--vermelho); border:1px solid var(--vermelho); }
+  .btn-danger:hover { background:var(--vermelho); color:white; }
+
+  /* APP */
+  #app { display:none; }
+  header {
+    background:linear-gradient(135deg,var(--verde) 0%,var(--azul) 60%);
+    padding:1.5rem 1rem 1.2rem; text-align:center;
+    border-bottom:3px solid var(--ouro); position:relative; overflow:hidden;
+  }
+  header::before {
+    content:''; position:absolute; inset:0;
+    background:repeating-linear-gradient(90deg,transparent,transparent 60px,rgba(255,255,255,.015) 60px,rgba(255,255,255,.015) 61px);
+  }
+  .header-trophy { font-size:2.5rem; line-height:1; margin-bottom:.3rem; animation:pulse 3s ease-in-out infinite; }
+  header h1 {
+    font-family:'Bebas Neue',sans-serif; font-size:clamp(2rem,6vw,3.5rem);
+    letter-spacing:.08em; color:var(--ouro); text-shadow:0 0 30px rgba(201,168,76,.4); line-height:1;
+  }
+  header p { color:var(--texto-muted); font-size:.85rem; margin-top:.3rem; letter-spacing:.05em; text-transform:uppercase; }
+
+  .user-bar {
+    background:var(--azul-medio); border-bottom:1px solid var(--borda);
+    padding:.6rem 1.2rem; display:flex; align-items:center;
+    justify-content:space-between; flex-wrap:wrap; gap:.5rem;
+  }
+  .user-info { display:flex; align-items:center; gap:.6rem; font-size:.88rem; }
+  .user-avatar {
+    width:30px; height:30px; background:var(--ouro); color:var(--azul);
+    border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:.85rem; flex-shrink:0;
+  }
+  .user-nick { font-weight:600; }
+  .user-badge { font-size:.7rem; color:var(--ouro); background:rgba(201,168,76,.15); padding:.15rem .45rem; border-radius:20px; border:1px solid rgba(201,168,76,.3); }
+
+  .tabs { display:flex; border-bottom:2px solid var(--borda); background:var(--azul-medio); overflow-x:auto; }
+  .tab {
+    padding:.85rem 1.4rem; cursor:pointer; color:var(--texto-muted);
+    font-size:.88rem; font-weight:600; text-transform:uppercase; letter-spacing:.05em;
+    border-bottom:3px solid transparent; transition:all .2s; white-space:nowrap; margin-bottom:-2px;
+  }
+  .tab:hover { color:var(--texto); }
+  .tab.active { color:var(--ouro); border-bottom-color:var(--ouro); }
+
+  .content { max-width:1100px; margin:0 auto; padding:1.5rem 1rem 4rem; }
+  .tab-panel { display:none; }
+  .tab-panel.active { display:block; }
+
+  .grupos-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:1.2rem; }
+  .grupo-card { background:var(--card); border:1px solid var(--borda); border-radius:10px; overflow:hidden; }
+  .grupo-header {
+    background:var(--verde); padding:.6rem 1rem;
+    font-family:'Bebas Neue',sans-serif; font-size:1.2rem; letter-spacing:.1em; color:var(--ouro);
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .grupo-pts-label { font-family:'Inter',sans-serif; font-size:.65rem; color:var(--texto-muted); text-transform:uppercase; letter-spacing:.05em; }
+  .grupo-body { padding:.8rem; }
+  .posicao-row { display:grid; grid-template-columns:24px 1fr 56px; align-items:center; gap:.5rem; margin-bottom:.5rem; }
+  .posicao-num { font-family:'Bebas Neue',sans-serif; font-size:1.1rem; text-align:center; }
+  .pos-1{color:#FFD700} .pos-2{color:#C0C0C0} .pos-3{color:#CD7F32} .pos-4{color:var(--texto-muted)}
+  .posicao-row select {
+    width:100%; background:var(--azul-medio); border:1px solid var(--borda); color:var(--texto);
+    padding:.4rem .5rem; border-radius:6px; font-family:'Inter',sans-serif; font-size:.82rem; cursor:pointer;
+    appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238A9BB0'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 8px center; padding-right:24px; transition:border-color .2s;
+  }
+  .posicao-row select:focus { outline:none; border-color:var(--ouro); }
+  .posicao-row select.filled { border-color:var(--verde-acerto); color:var(--verde-acerto); }
+  .pts-badge { font-size:.68rem; color:var(--texto-muted); text-align:right; white-space:nowrap; }
+
+  .bonus-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:1.2rem; margin-top:.5rem; }
+  .bonus-card { background:var(--card); border:1px solid var(--borda); border-radius:10px; padding:1.2rem; display:flex; flex-direction:column; gap:.8rem; }
+  .bonus-card-header { display:flex; justify-content:space-between; align-items:flex-start; gap:.5rem; }
+  .bonus-card h3 { font-size:.95rem; font-weight:600; line-height:1.3; }
+  .pts-pill { background:var(--ouro); color:var(--azul); font-size:.7rem; font-weight:700; padding:.2rem .5rem; border-radius:20px; white-space:nowrap; flex-shrink:0; }
+  .bonus-card select, .bonus-card input[type="text"] {
+    width:100%; background:var(--azul-medio); border:1px solid var(--borda); color:var(--texto);
+    padding:.55rem .8rem; border-radius:6px; font-family:'Inter',sans-serif; font-size:.9rem; transition:border-color .2s;
+  }
+  .bonus-card select { appearance:none; cursor:pointer; }
+  .bonus-card select:focus,.bonus-card input:focus { outline:none; border-color:var(--ouro); }
+  .bonus-card select.filled,.bonus-card input.filled { border-color:var(--ouro); color:var(--ouro-claro); }
+  .bonus-desc { font-size:.78rem; color:var(--texto-muted); line-height:1.4; }
+
+  .rank-table-wrap { background:var(--card); border:1px solid var(--borda); border-radius:10px; overflow:hidden; }
+  .rank-table { width:100%; border-collapse:collapse; }
+  .rank-table th { background:var(--verde); padding:.75rem 1rem; text-align:left; font-size:.75rem; text-transform:uppercase; letter-spacing:.07em; color:var(--ouro); }
+  .rank-table td { padding:.7rem 1rem; border-bottom:1px solid var(--borda); font-size:.9rem; }
+  .rank-table tr:last-child td { border-bottom:none; }
+  .rank-table tr:hover td { background:var(--card-hover); }
+  .rank-pos { font-family:'Bebas Neue',sans-serif; font-size:1.3rem; color:var(--texto-muted); width:40px; }
+  .rank-pos.gold{color:#FFD700} .rank-pos.silver{color:#C0C0C0} .rank-pos.bronze{color:#CD7F32}
+  .rank-nome { font-weight:600; }
+  .rank-me { color:var(--ouro-claro); }
+  .rank-pts { font-family:'Bebas Neue',sans-serif; font-size:1.5rem; color:var(--ouro); text-align:right; }
+  .rank-pts-label { font-size:.7rem; color:var(--texto-muted); display:block; text-align:right; letter-spacing:.04em; }
+
+  .admin-locked { text-align:center; padding:3rem 1rem; }
+  .admin-locked .big { font-size:3rem; margin-bottom:.8rem; }
+  .admin-unlock-form { display:inline-flex; flex-direction:column; gap:.8rem; max-width:280px; width:100%; }
+
+  .section-title { font-family:'Bebas Neue',sans-serif; font-size:1.6rem; color:var(--ouro); letter-spacing:.08em; margin-bottom:.8rem; }
+  .section-sub { color:var(--texto-muted); font-size:.85rem; margin-bottom:1.2rem; line-height:1.5; }
+
+  .save-bar {
+    position:fixed; bottom:0; left:0; right:0;
+    background:var(--azul-medio); border-top:2px solid var(--ouro);
+    padding:.7rem 1rem; display:flex; justify-content:center; align-items:center; gap:1rem; z-index:100;
+  }
+  .save-status { font-size:.82rem; color:var(--verde-acerto); font-weight:600; }
+  .save-status.erro { color:var(--vermelho); }
+  .empty-state { text-align:center; padding:3rem 1rem; color:var(--texto-muted); }
+  .empty-state .big { font-size:3rem; margin-bottom:.5rem; }
+
+  @media(max-width:600px){
+    .grupos-grid,.bonus-grid{grid-template-columns:1fr}
+    .tab{padding:.75rem 1rem;font-size:.78rem}
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <span style="color:var(--texto-muted);font-size:.9rem">Conectando...</span>
+</div>
+
+<!-- LOGIN -->
+<div id="tela-login">
+  <div class="login-trophy">🏆</div>
+  <h1 class="login-title">Bolão Copa 2026</h1>
+  <p class="login-sub">EUA · Canadá · México &nbsp;|&nbsp; Junho–Julho 2026</p>
+  <div class="login-box">
+    <div class="login-tabs">
+      <div class="login-tab active" id="ltab-entrar" onclick="loginMudarTab('entrar')">Entrar</div>
+      <div class="login-tab" id="ltab-criar" onclick="loginMudarTab('criar')">Criar conta</div>
+    </div>
+    <div id="lpanel-entrar">
+      <div style="display:flex;flex-direction:column;gap:.9rem">
+        <div class="login-field"><label>Nick</label>
+          <input type="text" id="l-nick" placeholder="seu_nick" autocomplete="username" onkeydown="if(event.key==='Enter')fazerLogin()"></div>
+        <div class="login-field"><label>Senha</label>
+          <input type="password" id="l-senha" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')fazerLogin()"></div>
+        <div class="login-erro" id="l-erro"></div>
+        <button class="btn btn-full" id="btn-entrar" onclick="fazerLogin()">Entrar</button>
+      </div>
+    </div>
+    <div id="lpanel-criar" style="display:none">
+      <div style="display:flex;flex-direction:column;gap:.9rem">
+        <div class="login-field"><label>Nick (apelido público)</label>
+          <input type="text" id="c-nick" placeholder="seu_nick" autocomplete="username"></div>
+        <div class="login-field"><label>Senha</label>
+          <input type="password" id="c-senha" placeholder="mínimo 4 caracteres" autocomplete="new-password"></div>
+        <div class="login-field"><label>Confirmar senha</label>
+          <input type="password" id="c-senha2" placeholder="repita a senha" autocomplete="new-password" onkeydown="if(event.key==='Enter')criarConta()"></div>
+        <div class="login-erro" id="c-erro"></div>
+        <button class="btn btn-full" id="btn-criar" onclick="criarConta()">Criar conta</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <div class="header-trophy">🏆</div>
+    <h1>Bolão Copa 2026</h1>
+    <p>EUA · Canadá · México &nbsp;|&nbsp; Junho–Julho 2026</p>
+  </header>
+  <div class="user-bar">
+    <div class="user-info">
+      <div class="user-avatar" id="user-avatar"></div>
+      <span class="user-nick" id="user-nick-label"></span>
+      <span class="user-badge" id="user-badge" style="display:none">Admin</span>
+    </div>
+    <button class="btn btn-ghost" style="font-size:.8rem;padding:.35rem .8rem" onclick="fazerLogout()">Sair</button>
+  </div>
+  <div class="tabs">
+    <div class="tab active" onclick="mudarTab('grupos',this)">⚽ Grupos</div>
+    <div class="tab" onclick="mudarTab('bonus',this)">⭐ Bônus</div>
+    <div class="tab" onclick="mudarTab('classificacao',this)">🏅 Placar</div>
+    <div class="tab" onclick="mudarTab('admin',this)">🔑 Admin</div>
+  </div>
+  <div class="content">
+
+    <div id="tab-grupos" class="tab-panel active">
+      <p class="section-sub">Escolha a posição final de cada time em seu grupo. Cada acerto vale <strong style="color:var(--ouro)">3 pontos</strong>.</p>
+      <div class="grupos-grid" id="grupos-grid"></div>
+    </div>
+
+    <div id="tab-bonus" class="tab-panel">
+      <p class="section-sub">Pontuação extra além dos grupos. Preencha todos os campos para maximizar sua pontuação.</p>
+      <div class="bonus-grid" id="bonus-grid"></div>
+    </div>
+
+    <div id="tab-classificacao" class="tab-panel">
+      <div class="section-title">Classificação Geral</div>
+      <div class="rank-table-wrap">
+        <table class="rank-table">
+          <thead><tr><th style="width:50px">#</th><th>Participante</th><th style="text-align:right">Pontos</th></tr></thead>
+          <tbody id="rank-body"></tbody>
+        </table>
+      </div>
+      <p style="margin-top:.8rem;font-size:.78rem;color:var(--texto-muted)">* Pontuação calculada com base no gabarito do Admin.</p>
+    </div>
+
+    <div id="tab-admin" class="tab-panel">
+      <div id="admin-locked" class="admin-locked">
+        <div class="big">🔒</div>
+        <p style="color:var(--texto-muted);margin-bottom:1.5rem;font-size:.9rem">Área restrita ao organizador do bolão.</p>
+        <div class="admin-unlock-form">
+          <div class="login-field"><label>Senha de Admin</label>
+            <input type="password" id="admin-senha-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')desbloquearAdmin()"></div>
+          <div class="login-erro" id="admin-erro"></div>
+          <button class="btn btn-full" onclick="desbloquearAdmin()">Desbloquear</button>
+          <p style="font-size:.75rem;color:var(--texto-muted);text-align:center;margin-top:.3rem">
+            Padrão: <code style="color:var(--ouro)">admin123</code> — altere a constante no código.
+          </p>
+        </div>
+      </div>
+      <div id="admin-panel" style="display:none">
+        <div class="section-title">🔑 Admin — Gabarito</div>
+        <p class="section-sub">Preencha os resultados reais da Copa. A classificação é atualizada automaticamente ao salvar.</p>
+        <div style="margin-bottom:1.5rem">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:1.2rem;color:var(--ouro);letter-spacing:.07em;margin-bottom:.8rem">Resultados dos Grupos</div>
+          <div class="grupos-grid" id="gabarito-grupos-grid"></div>
+        </div>
+        <div style="margin-bottom:1.5rem">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:1.2rem;color:var(--ouro);letter-spacing:.07em;margin-bottom:.8rem">Bônus — Respostas Corretas</div>
+          <div class="bonus-grid" id="gabarito-bonus-grid"></div>
+        </div>
+        <div style="display:flex;gap:1rem;flex-wrap:wrap">
+          <button class="btn" onclick="salvarGabarito()">💾 Salvar Gabarito</button>
+          <button class="btn btn-danger" onclick="limparGabarito()">Limpar Gabarito</button>
+          <button class="btn btn-danger" onclick="adminRemoverParticipante()">🗑 Remover participante</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <div class="save-bar">
+    <span class="save-status" id="save-status"></span>
+    <button class="btn" onclick="salvarPalpites()">💾 Salvar meus palpites</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// ⚙️  CONFIGURAÇÃO — EDITE AQUI
+// ============================================================
+const SUPABASE_URL  = 'https://crhaibowzahyovxkhtqz.supabase.co';
+const SUPABASE_KEY  = 'sb_publishable_M0YSERep_Oj3DTKq29PbKg_cTpzepKO';
+const ADMIN_SENHA   = 'LucianoPereira3'; // senha para desbloquear aba Admin
+
+// ============================================================
+// DADOS DO BOLÃO
+// ============================================================
+const GRUPOS = [
+  { letra:'A', times:['México','Africa do Sul','Coréia do Sul','Tchéquia'] },
+  { letra:'B', times:['Canadá','Bósnia e Herzegovina','Catar','Suíça'] },
+  { letra:'C', times:['Brasil','Marrocos','Haiti','Escócia Zelândia'] },
+  { letra:'D', times:['Estados Unidos','Paraguai','Austrália','Turquia'] },
+  { letra:'E', times:['Alemanha','Curaçao','Costa do Marfim','Equador'] },
+  { letra:'F', times:['Holanda','Japão','Suécia','Tunísia'] },
+  { letra:'G', times:['Bélgica','Egito','Irã','Nova Zelândia'] },
+  { letra:'H', times:['Espanha','Cabo Verde','Arábia Saudita','Uruguai'] },
+  { letra:'I', times:['França','Senegal','Iraque','Noruega'] },
+  { letra:'J', times:['Argentina','Argélia','Áustria','Jordânia'] },
+  { letra:'K', times:['Portugal','República Democrática do Congo','Uzbequistão','Colômbia'] },
+  { letra:'L', times:['Inglaterra','Croácia','Gana','Panamá'] },
+];
+const TODOS_TIMES = [...new Set(GRUPOS.flatMap(g=>g.times))].sort();
+const BONUS_CONFIG = [
+  { id:'campeao',    label:'Campeão da Copa',                 pts:15, tipo:'time',  desc:'Time que levantará a taça' },
+  { id:'vice',       label:'Vice-Campeão',                    pts:10, tipo:'time',  desc:'Finalista que perde a decisão' },
+  { id:'artilheiro', label:'Artilheiro da Copa',              pts:10, tipo:'texto', desc:'Jogador com mais gols (nome completo)' },
+  { id:'mais_sofreu',label:'País que sofre mais gols (grupos)',pts:8, tipo:'time',  desc:'Pior defesa da fase de grupos' },
+  { id:'mais_fez',   label:'País que faz mais gols (grupos)', pts:8, tipo:'time',  desc:'Melhor ataque da fase de grupos' },
+];
+
+// ============================================================
+// SUPABASE MINI-CLIENT (sem SDK — fetch direto)
+// ============================================================
+const sb = {
+  _h: () => ({ 'Content-Type':'application/json', 'apikey':SUPABASE_KEY, 'Authorization':'Bearer '+SUPABASE_KEY }),
+
+  async select(table, filters={}) {
+    let url = `${SUPABASE_URL}/rest/v1/${table}?select=*`;
+    for (const [k,v] of Object.entries(filters)) url += `&${k}=eq.${encodeURIComponent(v)}`;
+    const r = await fetch(url, { headers: this._h() });
+    if (!r.ok) throw new Error(await r.text());
+    return r.json();
+  },
+
+  async upsert(table, data) {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
+      method: 'POST',
+      headers: { ...this._h(), 'Prefer':'resolution=merge-duplicates' },
+      body: JSON.stringify(data),
+    });
+    if (!r.ok) throw new Error(await r.text());
+    return r.json();
+  },
+
+  async update(table, data, filters={}) {
+    let url = `${SUPABASE_URL}/rest/v1/${table}?`;
+    for (const [k,v] of Object.entries(filters)) url += `${k}=eq.${encodeURIComponent(v)}&`;
+    const r = await fetch(url, {
+      method: 'PATCH',
+      headers: { ...this._h(), 'Prefer':'return=minimal' },
+      body: JSON.stringify(data),
+    });
+    if (!r.ok) throw new Error(await r.text());
+  },
+
+  async delete(table, filters={}) {
+    let url = `${SUPABASE_URL}/rest/v1/${table}?`;
+    for (const [k,v] of Object.entries(filters)) url += `${k}=eq.${encodeURIComponent(v)}&`;
+    const r = await fetch(url, { method:'DELETE', headers: this._h() });
+    if (!r.ok) throw new Error(await r.text());
+  },
+};
+
+// ============================================================
+// CRYPTO
+// ============================================================
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// ============================================================
+// ESTADO
+// ============================================================
+let usuarioAtual = null;
+let adminDesbloqueado = false;
+let cacheGabarito = { grupos:{}, bonus:{} };
+let cachePalpite  = { grupos:{}, bonus:{} };
+
+// ============================================================
+// INIT
+// ============================================================
+async function init() {
+  // Verificar config
+  if (SUPABASE_URL.includes('COLE_SUA')) {
+    document.getElementById('loading-overlay').innerHTML =
+      `<div style="text-align:center;padding:2rem;max-width:420px">
+        <div style="font-size:2rem;margin-bottom:1rem">⚠️</div>
+        <p style="color:var(--ouro);font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:.08em;margin-bottom:.8rem">Configure o Supabase</p>
+        <p style="color:var(--texto-muted);font-size:.9rem;line-height:1.6">
+          Edite o arquivo <code style="color:var(--ouro)">index.html</code> e preencha<br>
+          <code style="color:var(--verde-acerto)">SUPABASE_URL</code> e <code style="color:var(--verde-acerto)">SUPABASE_KEY</code><br>
+          nas primeiras linhas do &lt;script&gt;.
+        </p>
+      </div>`;
+    return;
+  }
+
+  // Restaurar sessão
+  const nick = sessionStorage.getItem('b26_nick');
+  if (nick) {
+    try {
+      await iniciarSessao(nick, false);
+      return;
+    } catch(e) { sessionStorage.removeItem('b26_nick'); }
+  }
+
+  esconderLoading();
+  document.getElementById('tela-login').style.display = 'flex';
+}
+
+function esconderLoading() {
+  document.getElementById('loading-overlay').style.display = 'none';
+}
+
+// ============================================================
+// LOGIN / CADASTRO
+// ============================================================
+function loginMudarTab(t) {
+  document.getElementById('lpanel-entrar').style.display = t==='entrar' ? '' : 'none';
+  document.getElementById('lpanel-criar').style.display  = t==='criar'  ? '' : 'none';
+  document.getElementById('ltab-entrar').className = 'login-tab'+(t==='entrar'?' active':'');
+  document.getElementById('ltab-criar').className  = 'login-tab'+(t==='criar' ?' active':'');
+}
+
+async function fazerLogin() {
+  const nick  = document.getElementById('l-nick').value.trim();
+  const senha = document.getElementById('l-senha').value;
+  const erroEl = document.getElementById('l-erro');
+  const btn = document.getElementById('btn-entrar');
+  erroEl.textContent = '';
+  if (!nick || !senha) { erroEl.textContent='Preencha nick e senha.'; return; }
+
+  btn.disabled = true; btn.textContent = 'Verificando...';
+  try {
+    const rows = await sb.select('contas', { nick });
+    if (!rows.length) { erroEl.textContent='Nick não encontrado.'; return; }
+    const h = await sha256(senha);
+    if (rows[0].senha_hash !== h) { erroEl.textContent='Senha incorreta.'; return; }
+    await iniciarSessao(nick, true);
+  } catch(e) {
+    erroEl.textContent = 'Erro de conexão. Tente novamente.';
+    console.error(e);
+  } finally {
+    btn.disabled=false; btn.textContent='Entrar';
+  }
+}
+
+async function criarConta() {
+  const nick   = document.getElementById('c-nick').value.trim();
+  const senha  = document.getElementById('c-senha').value;
+  const senha2 = document.getElementById('c-senha2').value;
+  const erroEl = document.getElementById('c-erro');
+  const btn = document.getElementById('btn-criar');
+  erroEl.textContent = '';
+
+  if (!nick)           { erroEl.textContent='Escolha um nick.'; return; }
+  if (nick.length < 2) { erroEl.textContent='Nick precisa ter ao menos 2 caracteres.'; return; }
+  if (senha.length < 4){ erroEl.textContent='Senha precisa ter ao menos 4 caracteres.'; return; }
+  if (senha !== senha2){ erroEl.textContent='As senhas não coincidem.'; return; }
+
+  btn.disabled=true; btn.textContent='Criando...';
+  try {
+    const existe = await sb.select('contas', { nick });
+    if (existe.length) { erroEl.textContent='Esse nick já está em uso.'; return; }
+
+    const h = await sha256(senha);
+    await sb.upsert('contas', { nick, senha_hash: h });
+    await sb.upsert('palpites', { nick, grupos:{}, bonus:{} });
+    await iniciarSessao(nick, true);
+  } catch(e) {
+    erroEl.textContent='Erro ao criar conta. Tente novamente.';
+    console.error(e);
+  } finally {
+    btn.disabled=false; btn.textContent='Criar conta';
+  }
+}
+
+async function iniciarSessao(nick, salvarSessao=true) {
+  usuarioAtual = nick;
+  if (salvarSessao) sessionStorage.setItem('b26_nick', nick);
+
+  // Carregar palpites e gabarito em paralelo
+  const [palRows, gabRows] = await Promise.all([
+    sb.select('palpites', { nick }),
+    sb.select('gabarito', { id: 1 }),
+  ]);
+
+  cachePalpite  = palRows[0] || { grupos:{}, bonus:{} };
+  cacheGabarito = gabRows[0] || { grupos:{}, bonus:{} };
+
+  esconderLoading();
+  document.getElementById('tela-login').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('user-nick-label').textContent = nick;
+  document.getElementById('user-avatar').textContent = nick[0].toUpperCase();
+
+  renderGrupos();
+  renderBonus();
+  renderGabaritoGrupos();
+  renderGabaritoBonus();
+}
+
+function fazerLogout() {
+  usuarioAtual = null;
+  adminDesbloqueado = false;
+  cachePalpite = { grupos:{}, bonus:{} };
+  cacheGabarito = { grupos:{}, bonus:{} };
+  sessionStorage.removeItem('b26_nick');
+  document.getElementById('tela-login').style.display='flex';
+  document.getElementById('app').style.display='none';
+  document.getElementById('admin-panel').style.display='none';
+  document.getElementById('admin-locked').style.display='block';
+  ['l-nick','l-senha','c-nick','c-senha','c-senha2'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value='';
+  });
+  loginMudarTab('entrar');
+}
+
+// ============================================================
+// ADMIN UNLOCK
+// ============================================================
+async function desbloquearAdmin() {
+  const input  = document.getElementById('admin-senha-input');
+  const erroEl = document.getElementById('admin-erro');
+  erroEl.textContent = '';
+  const h = await sha256(input.value);
+  const hEsp = await sha256(ADMIN_SENHA);
+  if (h !== hEsp) { erroEl.textContent='Senha incorreta.'; return; }
+  adminDesbloqueado = true;
+  document.getElementById('admin-locked').style.display='none';
+  document.getElementById('admin-panel').style.display='block';
+  input.value='';
+}
+
+// ============================================================
+// GRUPOS
+// ============================================================
+function renderGrupos() {
+  const c = document.getElementById('grupos-grid');
+  c.innerHTML='';
+  GRUPOS.forEach(g=>c.appendChild(criarGrupoCard(g,false)));
+}
+
+function criarGrupoCard(g, isGab) {
+  const pref = isGab ? 'gab-' : '';
+  const card = document.createElement('div');
+  card.className='grupo-card';
+  card.id=`${pref}grupo-${g.letra}`;
+  card.innerHTML=`
+    <div class="grupo-header">
+      <span>Grupo ${g.letra}</span>
+      <span class="grupo-pts-label">3 pts / acerto</span>
+    </div>
+    <div class="grupo-body" id="${pref}gbody-${g.letra}"></div>`;
+
+  const body = card.querySelector(`#${pref}gbody-${g.letra}`);
+  const posLabels=['1º','2º','3º','4º'];
+  const posCls=['pos-1','pos-2','pos-3','pos-4'];
+  const ptsLabels=['Avança','Avança','Elim.','Elim.'];
+
+  posLabels.forEach((pos,idx)=>{
+    const row=document.createElement('div'); row.className='posicao-row';
+    const num=document.createElement('div'); num.className=`posicao-num ${posCls[idx]}`; num.textContent=pos;
+    const sel=document.createElement('select'); sel.id=`${pref}g-${g.letra}-pos${idx}`;
+    sel.innerHTML='<option value="">— time —</option>';
+    g.times.forEach(t=>{ const o=document.createElement('option'); o.value=t; o.textContent=t; sel.appendChild(o); });
+
+    const src = isGab ? cacheGabarito : cachePalpite;
+    const v = src.grupos?.[g.letra]?.[idx];
+    if (v) { sel.value=v; if(!isGab) sel.classList.add('filled'); }
+
+    sel.addEventListener('change',()=>{
+      if (!isGab) {
+        if (!cachePalpite.grupos[g.letra]) cachePalpite.grupos[g.letra]=['','','',''];
+        cachePalpite.grupos[g.letra][idx]=sel.value;
+        sel.classList.toggle('filled',!!sel.value);
+      }
+    });
+
+    const pts=document.createElement('div'); pts.className='pts-badge'; pts.textContent=ptsLabels[idx];
+    row.append(num,sel,pts); body.appendChild(row);
+  });
+  return card;
+}
+
+// ============================================================
+// BONUS
+// ============================================================
+function renderBonus() {
+  const c=document.getElementById('bonus-grid'); c.innerHTML='';
+  BONUS_CONFIG.forEach(b=>c.appendChild(criarBonusCard(b,false)));
+}
+
+function criarBonusCard(b, isGab) {
+  const pref=isGab?'gab-':'';
+  const card=document.createElement('div'); card.className='bonus-card';
+  const hdr=document.createElement('div'); hdr.className='bonus-card-header';
+  hdr.innerHTML=`<h3>${b.label}</h3><span class="pts-pill">+${b.pts} pts</span>`;
+  card.appendChild(hdr);
+  const desc=document.createElement('p'); desc.className='bonus-desc'; desc.textContent=b.desc;
+  card.appendChild(desc);
+
+  let input;
+  if (b.tipo==='time') {
+    input=document.createElement('select');
+    input.innerHTML='<option value="">— escolha o time —</option>';
+    TODOS_TIMES.forEach(t=>{ const o=document.createElement('option'); o.value=t; o.textContent=t; input.appendChild(o); });
+  } else {
+    input=document.createElement('input'); input.type='text'; input.placeholder='Nome do jogador...';
+  }
+  input.id=`${pref}${b.id}`;
+
+  const src=isGab?cacheGabarito:cachePalpite;
+  const v=src.bonus?.[b.id];
+  if (v) { input.value=v; if(!isGab) input.classList.add('filled'); }
+
+  input.addEventListener('change',()=>{
+    if (!isGab) {
+      cachePalpite.bonus[b.id]=input.value.trim();
+      input.classList.toggle('filled',!!input.value.trim());
+    }
+  });
+  card.appendChild(input); return card;
+}
+
+// ============================================================
+// GABARITO UI
+// ============================================================
+function renderGabaritoGrupos() {
+  const c=document.getElementById('gabarito-grupos-grid'); c.innerHTML='';
+  GRUPOS.forEach(g=>c.appendChild(criarGrupoCard(g,true)));
+}
+function renderGabaritoBonus() {
+  const c=document.getElementById('gabarito-bonus-grid'); c.innerHTML='';
+  BONUS_CONFIG.forEach(b=>c.appendChild(criarBonusCard(b,true)));
+}
+
+async function salvarGabarito() {
+  const gab={ grupos:{}, bonus:{} };
+  GRUPOS.forEach(g=>{
+    const vals=[0,1,2,3].map(i=>{ const el=document.getElementById(`gab-g-${g.letra}-pos${i}`); return el?el.value:''; });
+    if (vals.some(v=>v)) gab.grupos[g.letra]=vals;
+  });
+  BONUS_CONFIG.forEach(b=>{
+    const el=document.getElementById(`gab-${b.id}`);
+    if (el&&el.value.trim()) gab.bonus[b.id]=el.value.trim();
+  });
+  try {
+    await sb.update('gabarito', { grupos:gab.grupos, bonus:gab.bonus, salvo_em:new Date().toISOString() }, { id:1 });
+    cacheGabarito=gab;
+    mostrarStatus('Gabarito salvo!');
+  } catch(e) { mostrarStatus('Erro ao salvar gabarito.',true); console.error(e); }
+}
+
+async function limparGabarito() {
+  if (!confirm('Limpar gabarito? Os palpites dos participantes são mantidos.')) return;
+  try {
+    await sb.update('gabarito',{ grupos:{}, bonus:{}, salvo_em:new Date().toISOString() },{ id:1 });
+    cacheGabarito={ grupos:{}, bonus:{} };
+    renderGabaritoGrupos(); renderGabaritoBonus();
+    mostrarStatus('Gabarito limpo.');
+  } catch(e) { mostrarStatus('Erro.',true); }
+}
+
+// ============================================================
+// SALVAR PALPITES
+// ============================================================
+async function salvarPalpites() {
+  if (!usuarioAtual) return;
+  // Ler estado atual dos selects para o cache
+  GRUPOS.forEach(g=>{
+    const vals=[0,1,2,3].map(i=>{ const el=document.getElementById(`g-${g.letra}-pos${i}`); return el?el.value:''; });
+    cachePalpite.grupos[g.letra]=vals;
+  });
+  BONUS_CONFIG.forEach(b=>{
+    const el=document.getElementById(b.id);
+    if (el) cachePalpite.bonus[b.id]=el.value.trim();
+  });
+
+  const btn=document.querySelector('.save-bar .btn');
+  btn.disabled=true; btn.textContent='Salvando...';
+  try {
+    await sb.upsert('palpites',{
+      nick: usuarioAtual,
+      grupos: cachePalpite.grupos,
+      bonus: cachePalpite.bonus,
+      salvo_em: new Date().toISOString(),
+    });
+    mostrarStatus('Palpites salvos! ✓');
+  } catch(e) { mostrarStatus('Erro ao salvar.',true); console.error(e); }
+  finally { btn.disabled=false; btn.textContent='💾 Salvar meus palpites'; }
+}
+
+// ============================================================
+// REMOVER PARTICIPANTE (admin)
+// ============================================================
+async function adminRemoverParticipante() {
+  const alvo=prompt('Nick do participante a remover:');
+  if (!alvo) return;
+  if (!confirm(`Remover "${alvo}" permanentemente? Isso apaga conta e palpites.`)) return;
+  try {
+    await sb.delete('palpites',{ nick:alvo });
+    await sb.delete('contas',{ nick:alvo });
+    mostrarStatus(`${alvo} removido.`);
+  } catch(e) { mostrarStatus('Erro ao remover.',true); console.error(e); }
+}
+
+// ============================================================
+// CLASSIFICAÇÃO
+// ============================================================
+function calcularPontos(pal) {
+  if (!pal) return 0;
+  let pts=0;
+  GRUPOS.forEach(g=>{
+    if (!cacheGabarito.grupos[g.letra]) return;
+    const gab=cacheGabarito.grupos[g.letra];
+    const p=pal.grupos?.[g.letra]||[];
+    p.forEach((time,idx)=>{ if(time&&gab[idx]===time) pts+=3; });
+  });
+  BONUS_CONFIG.forEach(b=>{
+    if (!cacheGabarito.bonus[b.id]) return;
+    const p=(pal.bonus?.[b.id]||'').toLowerCase().trim();
+    const g=cacheGabarito.bonus[b.id].toLowerCase().trim();
+    if (p&&p===g) pts+=b.pts;
+  });
+  return pts;
+}
+
+async function renderClassificacao() {
+  const body=document.getElementById('rank-body');
+  body.innerHTML=`<tr><td colspan="3"><div class="empty-state"><div class="spinner" style="margin:0 auto"></div></div></td></tr>`;
+
+  try {
+    // Buscar todos os palpites
+    const rows=await sb.select('palpites');
+    if (!rows.length) {
+      body.innerHTML=`<tr><td colspan="3"><div class="empty-state"><div class="big">👥</div>Nenhum participante ainda.</div></td></tr>`;
+      return;
+    }
+    const ranked=rows
+      .map(r=>({ nome:r.nick, pts:calcularPontos(r) }))
+      .sort((a,b)=>b.pts-a.pts);
+
+    body.innerHTML='';
+    ranked.forEach((r,i)=>{
+      const posCls=i===0?'gold':i===1?'silver':i===2?'bronze':'';
+      const posEmoji=i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+      const isMe=r.nome===usuarioAtual;
+      const tr=document.createElement('tr');
+      tr.innerHTML=`
+        <td class="rank-pos ${posCls}">${posEmoji||(i+1)}</td>
+        <td class="rank-nome ${isMe?'rank-me':''}">${r.nome}${isMe?' 👤':''}</td>
+        <td class="rank-pts">${r.pts}<span class="rank-pts-label">pontos</span></td>`;
+      body.appendChild(tr);
+    });
+  } catch(e) {
+    body.innerHTML=`<tr><td colspan="3" style="color:var(--vermelho);padding:1rem">Erro ao carregar classificação.</td></tr>`;
+  }
+}
+
+// ============================================================
+// UI
+// ============================================================
+function mudarTab(id,el) {
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(`tab-${id}`).classList.add('active');
+  el.classList.add('active');
+  if (id==='classificacao') renderClassificacao();
+  if (id==='admin'&&!adminDesbloqueado) {
+    document.getElementById('admin-locked').style.display='block';
+    document.getElementById('admin-panel').style.display='none';
+  }
+}
+
+function mostrarStatus(msg,erro=false) {
+  const el=document.getElementById('save-status');
+  el.textContent=msg;
+  el.className='save-status'+(erro?' erro':'');
+  setTimeout(()=>el.textContent='',3500);
+}
+
+// ============================================================
+init();
+</script>
+</body>
+</html>
